@@ -127,8 +127,8 @@
    Remplacez par les valeurs de votre projet :
    Supabase > Project Settings > API.
    La clé "anon" peut être publique. N'utilisez JAMAIS la clé service_role ici. */
-const SUPABASE_URL = 'https://VOTRE-PROJET.supabase.co';
-const SUPABASE_ANON_KEY = 'VOTRE_CLE_ANON';
+const SUPABASE_URL = 'https://gsojzjhpfayynkmtmalk.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdzb2p6amhwZmF5eW5rbXRtYWxrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0OTg5NzIsImV4cCI6MjExMjA3NDk3Mn0.uPZW99TsswAnXqa7lsQL7cJz5mUCzuHDROUKNRDS2b8';
 const PRIX_PRO = 5000;
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -171,7 +171,7 @@ $('login-form').addEventListener('submit', async e => {
   e.preventDefault();
   $('l-err').textContent = ''; $('l-btn').disabled = true;
   const { error } = await sb.auth.signInWithPassword({email:$('l-email').value.trim(), password:$('l-pass').value});
-  if(error){ $('l-err').textContent = 'Email ou mot de passe incorrect.'; $('l-btn').disabled = false; return; }
+  if(error){ $('l-err').textContent = 'Erreur : ' + error.message; $('l-btn').disabled = false; return; }
   try{
     await demarrer();
   }catch(err){
