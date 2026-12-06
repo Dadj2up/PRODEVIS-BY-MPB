@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -8,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
   :root{
     --navy:#13294B;
@@ -91,9 +94,32 @@
   .login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--line);}
   .login-social{display:flex;gap:10px;}
   .login-social .btn{flex:1;justify-content:center;}
+  .auth-err{color:var(--red);font-size:13px;min-height:16px;margin:-4px 0 12px;}
   .login-foot{text-align:center;font-size:12.5px;color:var(--muted);margin-top:16px;}
   .login-foot a{color:var(--orange-2);font-weight:600;cursor:pointer;text-decoration:none;}
   .back-link{position:fixed;top:18px;left:18px;color:#fff;font-size:13px;font-weight:600;text-decoration:none;opacity:.85;cursor:pointer;}
+
+  /* ---------- Assistant de devis : page unique ---------- */
+  .form-sec{margin-bottom:16px;}
+  .sec-title{margin:0 0 14px;font-size:17px;color:var(--navy);}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .form-grid .full{grid-column:1 / -1;}
+  .form-grid input, .form-grid select, .line-card input{font-size:16px;}
+  .btn-block{width:100%;justify-content:center;margin-top:10px;}
+  .lines-stack{display:flex;flex-direction:column;gap:10px;}
+  .lines-empty{color:var(--muted);font-size:13px;padding:12px;border:1px dashed var(--line);border-radius:10px;text-align:center;}
+  .line-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;}
+  .line-card input{width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 10px;background:#fff;}
+  .line-top{margin-bottom:8px;}
+  .line-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;}
+  .line-grid label, .line-pu{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);}
+  .line-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+  .line-label{font-size:12px;color:var(--muted);}
+  .line-actions{display:flex;align-items:center;gap:8px;}
+  .line-actions .amount{font-weight:700;color:var(--navy);}
+  .action-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 40px;}
+  .action-bar .btn-primary{grid-column:1 / -1;justify-content:center;padding:14px;}
+  @media (max-width:600px){ .form-grid{grid-template-columns:1fr;} }
 
   /* ---------- Dashboard charts ---------- */
   .chart-row{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;}
@@ -364,7 +390,7 @@
       <a onclick="scrollToFeatures()">Fonctionnalités</a>
       <a onclick="scrollToFeatures()">Tarifs</a>
       <a onclick="goLogin()">Connexion</a>
-      <button class="btn btn-primary btn-sm" onclick="enterApp()">Créer mon devis</button>
+      <button class="btn btn-primary btn-sm" onclick="goLogin('signup')">Créer mon devis</button>
     </div>
   </div>
 
@@ -374,7 +400,7 @@
       <h1>Créez vos devis professionnels en quelques minutes</h1>
       <p class="sub">Un devis clair, personnalisé et prêt à imprimer ou à partager avec vos clients — depuis votre téléphone.</p>
       <div class="landing-cta">
-        <button class="btn btn-primary" onclick="enterApp()">Créer mon devis</button>
+        <button class="btn btn-primary" onclick="goLogin('signup')">Créer mon devis</button>
         <button class="btn btn-outline" onclick="scrollToFeatures()">Comment ça marche ?</button>
       </div>
     </div>
@@ -405,7 +431,7 @@
 
   <div class="landing-foot-cta">
     <h2>Prêt à créer votre premier devis ?</h2>
-    <button class="btn btn-primary" onclick="enterApp()">Créer mon devis</button>
+    <button class="btn btn-primary" onclick="goLogin('signup')">Créer mon devis</button>
   </div>
 </div>
 
@@ -419,16 +445,15 @@
         <div class="wordmark"><span class="pro">PRO</span><span class="devis">DEVIS</span></div>
       </div>
     </div>
-    <h2>Connexion</h2>
-    <div class="field"><label>Email ou numéro de téléphone</label><input placeholder="ex : 77 123 45 67"></div>
-    <div class="field"><label>Mot de passe</label><input type="password" placeholder="Votre mot de passe"></div>
-    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="enterApp()">Se connecter</button>
-    <div class="login-divider">ou se connecter avec</div>
-    <div class="login-social">
-      <button class="btn btn-outline btn-sm" onclick="enterApp()">Google</button>
-      <button class="btn btn-outline btn-sm" onclick="enterApp()">Facebook</button>
-    </div>
-    <div class="login-foot">Pas encore de compte ? <a onclick="enterApp()">S'inscrire</a></div>
+    <h2 id="auth-title">Connexion</h2>
+    <form id="auth-form" onsubmit="soumettreAuth(event)">
+      <div class="field" id="auth-nom-wrap" style="display:none;"><label>Nom de l'entreprise</label><input id="auth-nom" placeholder="ex : Menuiserie Diop"></div>
+      <div class="field"><label>Email</label><input id="auth-email" type="email" autocomplete="username" required placeholder="vous@exemple.com"></div>
+      <div class="field"><label>Mot de passe</label><input id="auth-pass" type="password" autocomplete="current-password" minlength="6" required placeholder="Au moins 6 caractères"></div>
+      <div class="auth-err" id="auth-err"></div>
+      <button class="btn btn-primary" id="auth-submit" style="width:100%;justify-content:center;" type="submit">Se connecter</button>
+    </form>
+    <div class="login-foot" id="auth-switch"></div>
   </div>
 </div>
 
@@ -447,6 +472,7 @@
       <button class="nav-btn" data-view="new"><span class="nav-icon">＋</span> Nouveau devis</button>
       <button class="nav-btn" data-view="list"><span class="nav-icon">☰</span> Mes devis</button>
       <button class="nav-btn" data-view="profile"><span class="nav-icon">◐</span> Mon profil</button>
+      <button class="nav-btn" onclick="logoutReal()"><span class="nav-icon">⎋</span> Déconnexion</button>
     </nav>
     <div class="sidebar-foot">Vos devis sont enregistrés dans votre compte, visibles par vous seul.</div>
   </aside>
@@ -553,24 +579,17 @@
     <!-- ===== NEW DEVIS (wizard) ===== -->
     <section class="view" id="view-new">
       <div class="page-head">
-        <div><h1>Nouveau devis</h1><p>Numéro généré automatiquement — <span id="new-numero">DVS-—</span></p></div>
-      </div>
-      <div class="steps">
-        <div class="step-pill" data-step="1">1. Client</div>
-        <div class="step-pill" data-step="2">2. Matériaux</div>
-        <div class="step-pill" data-step="3">3. Main-d'œuvre</div>
-        <div class="step-pill" data-step="4">4. Récapitulatif</div>
-        <div class="step-pill" data-step="5">5. Aperçu</div>
+        <div><h1>Nouveau devis</h1><p>N° <span id="new-numero">DVS-—</span> · Remplissez tout sur cette page</p></div>
       </div>
 
-      <!-- Step 1 -->
-      <div class="wizard-step card" data-step="1">
+      <div class="card form-sec">
+        <h3 class="sec-title">1. Client et chantier</h3>
         <div class="form-grid">
           <div class="field"><label>Nom du client</label><input id="d-client-nom" placeholder="ex : Ibrahima Diop"></div>
-          <div class="field"><label>Téléphone</label><input id="d-client-tel" placeholder="ex : 77 123 45 67"></div>
-          <div class="field"><label>Adresse / lieu du chantier</label><input id="d-client-adresse" placeholder="ex : Keur Massar, Dakar"></div>
+          <div class="field"><label>Téléphone</label><input id="d-client-tel" inputmode="tel" placeholder="ex : 77 123 45 67"></div>
+          <div class="field full"><label>Adresse du chantier</label><input id="d-client-adresse" placeholder="ex : Keur Massar, Dakar"></div>
           <div class="field"><label>Date du devis</label><input type="date" id="d-date"></div>
-          <div class="field"><label>Métier concerné</label>
+          <div class="field"><label>Métier</label>
             <select id="d-metier">
               <option>Menuiserie</option><option>Maçonnerie</option><option>Carrelage</option>
               <option>Peinture</option><option>Électricité</option><option>Plomberie</option>
@@ -583,29 +602,22 @@
         </div>
       </div>
 
-      <!-- Step 2 -->
-      <div class="wizard-step card" data-step="2" style="display:none;">
-        <h3 style="margin-top:0;">Matériaux et fournitures</h3>
-        <div class="table-scroll"><table class="lines"><thead><tr>
-          <th style="width:34%">Désignation</th><th>Qté</th><th>Unité</th><th>Prix unit.</th><th>Montant</th><th></th>
-        </tr></thead><tbody id="mat-body"></tbody></table></div>
-        <button class="btn btn-outline btn-sm add-line" onclick="addLine('mat')">＋ Ajouter une ligne</button>
+      <div class="card form-sec">
+        <h3 class="sec-title">2. Matériaux et fournitures</h3>
+        <div class="lines-stack" id="mat-body"></div>
+        <button class="btn btn-outline btn-block" onclick="addLine('mat')">＋ Ajouter un matériau</button>
         <div class="section-total">Total matériaux : <span id="mat-total">0 F CFA</span></div>
       </div>
 
-      <!-- Step 3 -->
-      <div class="wizard-step card" data-step="3" style="display:none;">
-        <h3 style="margin-top:0;">Main-d'œuvre</h3>
-        <div class="table-scroll"><table class="lines"><thead><tr>
-          <th style="width:70%">Main-d'œuvre</th><th>Prix</th><th></th>
-        </tr></thead><tbody id="mo-body"></tbody></table></div>
-        <button class="btn btn-outline btn-sm add-line" onclick="addLine('mo')">＋ Ajouter une ligne</button>
+      <div class="card form-sec">
+        <h3 class="sec-title">3. Main-d'œuvre</h3>
+        <div class="lines-stack" id="mo-body"></div>
+        <button class="btn btn-outline btn-block" onclick="addLine('mo')">＋ Ajouter une main-d'œuvre</button>
         <div class="section-total">Total main-d'œuvre : <span id="mo-total">0 F CFA</span></div>
       </div>
 
-      <!-- Step 4 -->
-      <div class="wizard-step card" data-step="4" style="display:none;">
-        <h3 style="margin-top:0;">Récapitulatif financier</h3>
+      <div class="card form-sec">
+        <h3 class="sec-title">4. Total et acompte</h3>
         <div class="totals-box">
           <div class="totals-row"><span>Sous-total matériaux</span><span id="rec-mat">0 F CFA</span></div>
           <div class="totals-row"><span>Sous-total main-d'œuvre</span><span id="rec-mo">0 F CFA</span></div>
@@ -618,22 +630,18 @@
           <div class="totals-row deposit"><span>Montant de l'acompte</span><span id="rec-acompte">0 F CFA</span></div>
           <div class="totals-row"><span>Solde à payer</span><span id="rec-solde">0 F CFA</span></div>
         </div>
-        <h3>Conditions et observations</h3>
+      </div>
+
+      <div class="card form-sec">
+        <h3 class="sec-title">5. Conditions</h3>
         <div class="cond-list" id="cond-list"></div>
         <button class="btn btn-outline btn-sm" style="margin-top:10px;" onclick="addCondition('')">＋ Ajouter une condition</button>
       </div>
 
-      <!-- Step 5 -->
-      <div class="wizard-step" data-step="5" style="display:none;">
-        <div class="preview-wrap"><div id="sheet"></div></div>
-      </div>
-
-      <div class="wizard-nav">
-        <button class="btn btn-outline" id="wiz-prev" onclick="wizardPrev()">← Précédent</button>
-        <div style="display:flex;gap:10px;">
-          <button class="btn btn-outline" onclick="saveDraftFromWizard()">Enregistrer le brouillon</button>
-          <button class="btn btn-primary" id="wiz-next" onclick="wizardNext()">Suivant →</button>
-        </div>
+      <div class="action-bar">
+        <button class="btn btn-outline" onclick="saveDraftFromWizard()">Enregistrer brouillon</button>
+        <button class="btn btn-outline" onclick="previewDevis()">Aperçu</button>
+        <button class="btn btn-primary" onclick="finishWizardOrPay()">Finaliser le devis</button>
       </div>
     </section>
 
@@ -839,10 +847,111 @@ function goLanding(){
   document.getElementById('app').classList.remove('active');
   window.scrollTo(0,0);
 }
-function goLogin(){
-  document.getElementById('landing-page').style.display='none';
-  document.getElementById('login-page').style.display='flex';
-  document.getElementById('app').classList.remove('active');
+/* ---------------- authentification (Supabase, email) ---------------- */
+const SUPABASE_URL = 'https://gsojzjhpfayynkmtmalk.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdzb2p6amhwZmF5eW5rbXRtYWxrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0OTg5NzIsImV4cCI6MjExMjA3NDk3Mn0.uPZW99TsswAnXqa7lsQL7cJz5mUCzuHDROUKNRDS2b8';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let authMode = 'login';
+
+function definirUtilisateur(uid){ userPrefix = uid + ':'; }
+
+function setAuthMode(mode){
+  authMode = mode;
+  const inscription = mode === 'signup';
+  document.getElementById('auth-title').textContent = inscription ? 'Créer un compte' : 'Connexion';
+  document.getElementById('auth-nom-wrap').style.display = inscription ? 'block' : 'none';
+  document.getElementById('auth-submit').textContent = inscription ? "S'inscrire" : 'Se connecter';
+  document.getElementById('auth-switch').innerHTML = inscription
+    ? `Déjà inscrit ? <a onclick="setAuthMode('login')">Se connecter</a>`
+    : `Pas encore de compte ? <a onclick="setAuthMode('signup')">S'inscrire</a>`;
+  setAuthMsg('', false);
+}
+function setAuthMsg(txt, ok){
+  const el = document.getElementById('auth-err');
+  el.textContent = txt;
+  el.style.color = ok ? 'var(--green)' : '';
+}
+function traduireErreur(msg){
+  const m = (msg || '').toLowerCase();
+  if(m.includes('invalid login')) return 'Email ou mot de passe incorrect.';
+  if(m.includes('already registered')) return 'Un compte existe déjà avec cet email.';
+  if(m.includes('not confirmed')) return 'Confirmez votre email (lien reçu par mail), puis connectez-vous.';
+  if(m.includes('at least 6')) return 'Le mot de passe doit contenir au moins 6 caractères.';
+  if(m.includes('valid email')) return 'Adresse email invalide.';
+  return 'Erreur : ' + msg;
+}
+
+async function soumettreAuth(e){
+  e.preventDefault();
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-pass').value;
+  const btn = document.getElementById('auth-submit');
+  setAuthMsg('', false);
+  btn.disabled = true;
+  try{
+    if(authMode === 'signup'){
+      const nom = document.getElementById('auth-nom').value.trim();
+      if(!nom){ setAuthMsg("Indiquez le nom de votre entreprise.", false); return; }
+      const { data, error } = await sb.auth.signUp({ email, password, options:{ data:{ nom_entreprise: nom } } });
+      if(error) throw error;
+      if(!data.session){
+        setAuthMode('login');
+        setAuthMsg('Compte créé. Confirmez votre email, puis connectez-vous.', true);
+        return;
+      }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if(error) throw error;
+    }
+    await ouvrirSession();
+  }catch(ex){
+    setAuthMsg(traduireErreur(ex.message), false);
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+async function chargerProfilServeur(uid){
+  const { data } = await sb.from('profiles').select('nom_entreprise').eq('id', uid).maybeSingle();
+  if(data && data.nom_entreprise){
+    profile = Object.assign({}, profile || {}, { entreprise: data.nom_entreprise });
+  }
+}
+
+async function chargerAbonnementServeur(uid){
+  const { data, error } = await sb.from('abonnements').select('plan, echeance, suspendu').eq('user_id', uid).maybeSingle();
+  if(error) throw error;
+  if(data && data.suspendu){
+    await sb.auth.signOut();
+    throw new Error('Compte suspendu. Contactez le support.');
+  }
+  if(data){
+    compte.abonnement.echeance = data.plan === 'pro' ? data.echeance : null;
+    await saveCompte();
+  }
+}
+
+/* Ouvre l'application si une session existe ; retourne false sinon */
+async function ouvrirSession(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session) return false;
+  definirUtilisateur(session.user.id);
+  await loadProfile();
+  await loadDevisList();
+  await loadCompte();
+  await chargerProfilServeur(session.user.id);
+  await chargerAbonnementServeur(session.user.id);
+  enterApp();
+  return true;
+}
+
+async function logoutReal(){
+  await sb.auth.signOut();
+  userPrefix = '';
+  profile = null;
+  devisList = [];
+  compte = {usage:{mois:cleDeMois(), devis:0}, abonnement:{echeance:null, ref:null, paiementEnAttente:null}};
+  goLanding();
 }
 function scrollToFeatures(){
   document.getElementById('features').scrollIntoView({behavior:'smooth'});
@@ -859,33 +968,34 @@ function enterApp(){
    Sinon, repli automatique sur localStorage pour que l'app fonctionne
    aussi en fichier .html autonome ou hébergée ailleurs. */
 const LS_PREFIX = 'prodevis:';
+let userPrefix = '';   // isole les données de chaque compte sur l'appareil
 const hasCloudStorage = () => (typeof window!=='undefined' && window.storage && typeof window.storage.get==='function');
 
 async function storeGet(key){
   if(hasCloudStorage()){
-    try{ const r = await window.storage.get(key,false); return r ? JSON.parse(r.value) : null; }
+    try{ const r = await window.storage.get(userPrefix+key,false); return r ? JSON.parse(r.value) : null; }
     catch(e){ /* clé absente ou erreur -> tente le repli local */ }
   }
   try{
-    const raw = localStorage.getItem(LS_PREFIX+key);
+    const raw = localStorage.getItem(LS_PREFIX+userPrefix+key);
     return raw ? JSON.parse(raw) : null;
   }catch(e){ return null; }
 }
 async function storeSet(key,val){
   if(hasCloudStorage()){
-    try{ await window.storage.set(key, JSON.stringify(val), false); return true; }
+    try{ await window.storage.set(userPrefix+key, JSON.stringify(val), false); return true; }
     catch(e){ console.error('storage set failed (cloud), repli localStorage',e); }
   }
   try{
-    localStorage.setItem(LS_PREFIX+key, JSON.stringify(val));
+    localStorage.setItem(LS_PREFIX+userPrefix+key, JSON.stringify(val));
     return true;
   }catch(e){ console.error('storage set failed (local)',e); return false; }
 }
 async function storeDelete(key){
   if(hasCloudStorage()){
-    try{ await window.storage.delete(key,false); return; }catch(e){}
+    try{ await window.storage.delete(userPrefix+key,false); return; }catch(e){}
   }
-  try{ localStorage.removeItem(LS_PREFIX+key); }catch(e){}
+  try{ localStorage.removeItem(LS_PREFIX+userPrefix+key); }catch(e){}
 }
 
 function showToast(msg){
@@ -1030,9 +1140,7 @@ async function startNewDevis(){
     conditions:['Acompte de 70 % à la commande.','Le solde est payable à la fin des travaux.','Les matériaux non prévus dans le devis seront facturés séparément.','Le devis est valable 15 jours.']
   };
   addLine('mat'); addLine('mo');
-  wizardStep = 1;
   fillWizardFromDevis();
-  updateWizardUI();
 }
 function fillWizardFromDevis(){
   document.getElementById('new-numero').textContent = currentDevis.numero;
@@ -1065,50 +1173,62 @@ function addLine(kind){
 }
 function renderLines(kind){
   const arr = kind==='mat' ? currentDevis.materiaux : currentDevis.mainOeuvre;
-  const body = document.getElementById(kind==='mat'?'mat-body':'mo-body');
+  const body = document.getElementById(kind==='mat' ? 'mat-body' : 'mo-body');
   body.innerHTML = '';
+  if(arr.length === 0){
+    body.innerHTML = '<div class="lines-empty">Aucune ligne. Touchez « Ajouter » ci-dessous.</div>';
+  }
   arr.forEach(line=>{
-    const tr = document.createElement('tr');
-    if(kind==='mo'){
-      // Main-d'œuvre simplifiée : juste un libellé et un prix (pas de qté/unité/prix unitaire)
+    const card = document.createElement('div');
+    card.className = 'line-card';
+    if(kind === 'mo'){
       line.qte = 1;
-      tr.innerHTML = `
-        <td><input value="${escapeHtml(line.designation)}" placeholder="ex : Pose et finition" data-f="designation"></td>
-        <td class="num"><input type="number" min="0" value="${line.pu}" style="text-align:right" data-f="pu"></td>
-        <td class="row-actions">
-          <button class="icon-btn" title="Dupliquer">⧉</button>
-          <button class="icon-btn" title="Supprimer">✕</button>
-        </td>`;
+      card.innerHTML = `
+        <div class="line-top"><input data-f="designation" value="${escapeHtml(line.designation)}" placeholder="ex : Pose et finition"></div>
+        <div class="line-foot">
+          <label class="line-pu">Prix (F CFA)<input type="number" min="0" inputmode="numeric" data-f="pu" value="${line.pu}"></label>
+          <div class="line-actions">
+            <span class="amount">${fmtF(line.pu)}</span>
+            <button class="icon-btn" title="Dupliquer">⧉</button>
+            <button class="icon-btn" title="Supprimer">✕</button>
+          </div>
+        </div>`;
     } else {
-      tr.innerHTML = `
-        <td><input value="${escapeHtml(line.designation)}" placeholder="ex : Ciment" data-f="designation"></td>
-        <td class="num"><input type="number" min="0" step="0.01" value="${line.qte}" style="text-align:right" data-f="qte"></td>
-        <td><input value="${escapeHtml(line.unite)}" placeholder="m², sac, u" data-f="unite"></td>
-        <td class="num"><input type="number" min="0" value="${line.pu}" style="text-align:right" data-f="pu"></td>
-        <td class="amount">${fmtF(line.qte*line.pu)}</td>
-        <td class="row-actions">
-          <button class="icon-btn" title="Dupliquer">⧉</button>
-          <button class="icon-btn" title="Supprimer">✕</button>
-        </td>`;
+      card.innerHTML = `
+        <div class="line-top"><input data-f="designation" value="${escapeHtml(line.designation)}" placeholder="ex : Ciment 50 kg"></div>
+        <div class="line-grid">
+          <label>Quantité<input type="number" min="0" step="0.01" inputmode="decimal" data-f="qte" value="${line.qte}"></label>
+          <label>Unité<input data-f="unite" value="${escapeHtml(line.unite)}" placeholder="sac, m², u"></label>
+          <label>Prix unit. (F CFA)<input type="number" min="0" inputmode="numeric" data-f="pu" value="${line.pu}"></label>
+        </div>
+        <div class="line-foot">
+          <span class="line-label">Montant</span>
+          <div class="line-actions">
+            <span class="amount">${fmtF(line.qte*line.pu)}</span>
+            <button class="icon-btn" title="Dupliquer">⧉</button>
+            <button class="icon-btn" title="Supprimer">✕</button>
+          </div>
+        </div>`;
     }
-    tr.querySelectorAll('input').forEach(inp=>{
+    card.querySelectorAll('input').forEach(inp=>{
       inp.addEventListener('input', ()=>{
         const f = inp.dataset.f;
-        line[f] = (f==='qte'||f==='pu') ? parseFloat(inp.value||0) : inp.value;
-        const amountCell = tr.querySelector('.amount');
-        if(amountCell) amountCell.textContent = fmtF(line.qte*line.pu);
+        line[f] = (f==='qte' || f==='pu') ? parseFloat(inp.value || 0) : inp.value;
+        const amountEl = card.querySelector('.amount');
+        if(amountEl) amountEl.textContent = fmtF(line.qte*line.pu);
         recalc();
       });
     });
-    tr.querySelectorAll('.icon-btn')[0].addEventListener('click', ()=>{
-      arr.push(Object.assign({},line,{id:uid()}));
+    const btns = card.querySelectorAll('.icon-btn');
+    btns[0].addEventListener('click', ()=>{
+      arr.push(Object.assign({}, line, {id:uid()}));
       renderLines(kind); recalc();
     });
-    tr.querySelectorAll('.icon-btn')[1].addEventListener('click', ()=>{
-      const idx = arr.indexOf(line); arr.splice(idx,1);
+    btns[1].addEventListener('click', ()=>{
+      const idx = arr.indexOf(line); arr.splice(idx, 1);
       renderLines(kind); recalc();
     });
-    body.appendChild(tr);
+    body.appendChild(card);
   });
 }
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1151,29 +1271,20 @@ function renderConditions(){
 }
 function addCondition(txt){ currentDevis.conditions.push(txt); renderConditions(); }
 
-/* wizard step controls */
-function updateWizardUI(){
-  document.querySelectorAll('.wizard-step').forEach(s=>{
-    s.style.display = (parseInt(s.dataset.step)===wizardStep) ? '' : 'none';
-  });
-  document.querySelectorAll('.step-pill').forEach(p=>{
-    const n = parseInt(p.dataset.step);
-    p.classList.toggle('current', n===wizardStep);
-    p.classList.toggle('done', n<wizardStep);
-  });
-  document.getElementById('wiz-prev').style.visibility = wizardStep===1 ? 'hidden':'visible';
-  document.getElementById('wiz-next').textContent = wizardStep===5 ? 'Finaliser le devis →' : 'Suivant →';
-  if(wizardStep===5) renderSheet('sheet', currentDevis);
-}
-function wizardNext(){
-  if(wizardStep===1) readWizardIntoDevis();
-  if(wizardStep<5){ wizardStep++; updateWizardUI(); }
-  else { finishWizardOrPay(); }
+/* Assistant en page unique : plus d'étapes à parcourir */
+function updateWizardUI(){ /* rien à faire : tout est affiché */ }
+function previewDevis(){
+  readWizardIntoDevis();
+  renderSheet('sheet-view', currentDevis);
+  document.getElementById('view-numero').textContent = currentDevis.numero;
+  document.getElementById('view-status-line').textContent = currentDevis.statut + (currentDevis.paiement ? ' · Finalisé' : '');
+  document.getElementById('view-pay-btn').textContent = currentDevis.paiement ? 'Télécharger / Partager' : (peutFinaliserDevis() ? 'Finaliser ce devis' : 'Passer au Pro');
+  goTo('view');
 }
 async function finishWizardOrPay(){
+  readWizardIntoDevis();
   await tenterFinalisation(currentDevis);
 }
-function wizardPrev(){ if(wizardStep>1){ wizardStep--; updateWizardUI(); } }
 
 async function saveDraftFromWizard(){
   readWizardIntoDevis();
@@ -1663,11 +1774,17 @@ function renderDonutChart(){
 /* ---------------- init ---------------- */
 async function init(){
   mountLogos();
-  await loadProfile();
-  await loadDevisList();
-  await loadCompte();
-  goLanding();
   document.getElementById('d-date').value = new Date().toISOString().slice(0,10);
+  try{
+    if(await ouvrirSession()) return;
+  }catch(e){
+    console.error(e);
+    await sb.auth.signOut();
+    goLogin('login');
+    setAuthMsg(traduireErreur(e.message), false);
+    return;
+  }
+  goLanding();
 }
 init();
 </script>
